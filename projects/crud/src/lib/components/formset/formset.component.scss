@@ -1,3 +1,5 @@
+@use '../../button-colours';
+
 .formset {
     padding-top: 12px;
 }
@@ -78,4 +80,8 @@
     .formset_container {
         gap: 0 15px;
     }
+}
+
+.mat-mdc-button-base.add_btn {
+    @include button-colours.colours(#5BB859);
 }

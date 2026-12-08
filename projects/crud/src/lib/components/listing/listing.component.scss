@@ -1,3 +1,5 @@
+@use '../../button-colours';
+
 .add-new-row {
     margin: 10px 20px;
     flex-direction: row;
@@ -235,4 +237,10 @@ mat-panel-title {
     height: 100px;
     margin: auto;
     top: calc(50% - 50px);
+}
+
+.mat-mdc-button-base {
+    &.bulk_btn { @include button-colours.colours(#2A8FC1); }
+    &.crud-new-btn { @include button-colours.colours(#5AB857); }
+    &#dialog-add-new-btn { @include button-colours.colours(#5AB857); }
 }
