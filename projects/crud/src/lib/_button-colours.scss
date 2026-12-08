@@ -1,0 +1,12 @@
+// Material 21 buttons take their fill and text colour from these tokens. A plain background-color
+// or color rule on the button only ties with Material's own rule, so whichever stylesheet loads last
+// wins, and in Settings a second copy of Material's button styles loads after ours. Material's
+// "unthemed" rule also resets the text token one class above a single class, hence the extra
+// .mat-mdc-button-base in the selector. Disabled buttons keep Material's own disabled colours.
+@mixin colours($background, $text: #fff) {
+    --mat-button-protected-container-color: #{$background};
+    --mat-button-filled-container-color: #{$background};
+    --mat-button-protected-label-text-color: #{$text};
+    --mat-button-filled-label-text-color: #{$text};
+    --mat-button-text-label-text-color: #{$text};
+}

@@ -1,3 +1,5 @@
+@use '../../button-colours';
+
 .search-actions {
     flex-direction: row;
     box-sizing: border-box;
@@ -443,4 +445,12 @@ mat-panel-title {
         padding: 6px 10px 6px 6px;
         font-size: 15px;
     }
+}
+
+.mat-mdc-button-base {
+    &.submit-button { @include button-colours.colours(#2A55A2); }
+    &.save { @include button-colours.colours(#82c572); }
+    &.saveAndAdd { @include button-colours.colours(#f1b661); }
+    &.saveAndEdit { @include button-colours.colours(#3f51b5); }
+    &.wide-save-btn { @include button-colours.colours(#5AB857); }
 }
