@@ -93,6 +93,9 @@ export class AttachmentsComponent implements OnChanges {
   }
 
   deleteFile(file, index) {
+    if (this.formGroup.get(this.config.name).disabled) {
+      return;
+    }
     if (this.isUploaded(file)) { // uploaded file
       this.deleteAttachment.next({ fileId: file.id, config: this.config });
     } else {

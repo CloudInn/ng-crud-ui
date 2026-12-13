@@ -89,6 +89,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
           
           if (value === '') {
             this._setControlValue(null);
+            this.formGroup.get([this.config.name]).markAsDirty();
           }
           else if(this.config.validateOptionSelected) {
             this._setControlValue(value);
@@ -141,6 +142,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   selectOption(value) {
+    this.formGroup.get([this.config.name]).markAsDirty();
     if (value !== null) {
       this._setControlValue(value[this.config.resolveValueFrom]);
       this.hasValue = true;      

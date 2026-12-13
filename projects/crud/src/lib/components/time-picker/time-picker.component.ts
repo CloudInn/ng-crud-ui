@@ -53,6 +53,7 @@ export class TimePickerComponent implements OnChanges, OnInit, OnDestroy {
     amazingTimePicker.afterClose().subscribe(time => {
       time += ':00';
       ctrl.setValue(time);
+      ctrl.markAsDirty();
       this.selectedTime.setValue(time);
     });
   }

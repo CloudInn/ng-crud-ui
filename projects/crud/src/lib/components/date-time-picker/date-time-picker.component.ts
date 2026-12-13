@@ -41,6 +41,7 @@ export class DateTimePickerComponent implements OnChanges, OnInit, OnDestroy {
   setValue(value) {
     const ctrl = this.formGroup.get([this.config.name]);
     ctrl.setValue(value);
+    ctrl.markAsDirty();
   }
 
 }

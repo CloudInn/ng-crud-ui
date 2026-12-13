@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { Subject } from 'rxjs';
 
 import { TimePickerComponent } from './time-picker.component';
 
@@ -32,6 +33,7 @@ describe('TimePickerComponent disabled state', () => {
 
   beforeEach(() => {
     outer = new UntypedFormControl(null);
+    atp.open.calls.reset();
     picker = new TimePickerComponent(atp as any);
     picker.formGroup = new UntypedFormGroup({ at: outer });
     picker.config = { name: 'at', label: 'At' };
@@ -46,6 +48,17 @@ describe('TimePickerComponent disabled state', () => {
     outer.enable();
 
     expect(picker.selectedTime.enabled).toBeTrue();
+  });
+
+  it('marks the form changed once a time is picked', () => {
+    const closed = new Subject<string>();
+    atp.open.and.returnValue({ afterClose: () => closed });
+
+    picker.openTimePicker('14:00:00');
+    closed.next('09:30');
+
+    expect(outer.value).toBe('09:30:00');
+    expect(outer.dirty).toBeTrue();
   });
 
   it('does not open the time picker while disabled', () => {

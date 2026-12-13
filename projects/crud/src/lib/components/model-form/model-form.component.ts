@@ -16,7 +16,6 @@ import { IframeModalComponent } from '../../components/iframe-modal/iframe-modal
 import { SearchDialogComponent } from '../../containers/search-dialog/search-dialog.component';
 import { AttachmentsService } from '../../services/attachments.service';
 import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
 import * as moment_ from 'moment';
 const moment = (moment_ as any).default ?? moment_;
 import { DateAdapter, MAT_DATE_FORMATS } from '@angular/material/core';
@@ -191,11 +190,12 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         });
     }
 
-    editForm(id, state?) {
+    editForm(id, state?, onLoaded?: () => void) {
         const params = this.populateParams();
         this.api.fetch(this.viewConfig.metadata.api + id, params).subscribe(data => {
             let data_modified = { ...data };
             this.initialLoading = false;
+            onLoaded?.();
             if (this.viewConfig.metadata.search_key) {
                 data_modified = data[this.viewConfig.metadata.search_key];
             }
@@ -210,6 +210,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             }
         }, err => {
             this.initialLoading = false;
+            onLoaded?.();
             this.displayError(err.error);
         });
     }
@@ -291,12 +292,13 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         }
         this.saving = true;
         this.formErrors = [];
-        link.run(this.record).pipe(finalize(() => this.saving = false)).subscribe(res => {
-            this.editForm(this.id, 'run');
+        link.run(this.record).subscribe(res => {
+            this.editForm(this.id, 'run', () => this.saving = false);
             if (res?.message) {
                 this.openSnackBar(res.message, 'success');
             }
         }, err => {
+            this.saving = false;
             this.displayError(err.error);
         });
     }
@@ -677,13 +679,19 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         if (!body || typeof body !== 'object') {
             return false;
         }
+        const sentRows = control instanceof UntypedFormArray ? this.listSentRows(control) : null;
         let placed = false;
         Object.keys(body).forEach(key => {
             if (key !== 'detail' && key !== 'error') {
-                placed = this.placeError(control, key, body[key], configs) || placed;
+                const rowKey = sentRows ? String(sentRows[+key] ?? key) : key;
+                placed = this.placeError(control, rowKey, body[key], configs) || placed;
             }
         });
         return placed;
+    }
+
+    private listSentRows(rows: UntypedFormArray): number[] {
+        return rows.controls.map((row, index) => index).filter(index => !this.isEmptyObject(rows.at(index).value));
     }
 
     private placeError(control: AbstractControl, key: string, value: any, configs: FieldConfig[]): boolean {

@@ -144,6 +144,18 @@ describe('ModelFormComponent displayError', () => {
     expect(form.formGroup.get('store').errors).toEqual({ server: 'Pick a store.' });
   });
 
+  it('puts a line error on the row it came from when a blank row was not sent', () => {
+    form.formGroup.setControl('lines', new UntypedFormArray([
+      new UntypedFormGroup({ quantity: new UntypedFormControl(null), unit: new UntypedFormControl('') }),
+      new UntypedFormGroup({ quantity: new UntypedFormControl(2), unit: new UntypedFormControl('') }),
+    ]));
+
+    form.displayError({ lines: [{ quantity: ['Enter a whole number.'] }] });
+
+    expect(form.formGroup.get(['lines', 1, 'quantity']).errors).toEqual({ server: 'Enter a whole number.' });
+    expect(form.formGroup.get(['lines', 0, 'quantity']).errors).toBeNull();
+  });
+
   it('lists a row error that has no matching row', () => {
     form.displayError({ lines: [{}, {}, { quantity: ['Enter a number.'] }] });
 
@@ -410,6 +422,24 @@ describe('ModelFormComponent record actions and read-only', () => {
     form.onAction(post);
 
     expect(run).toHaveBeenCalledTimes(2);
+    expect(form.saving).toBeFalse();
+  });
+
+  it('ignores a click on a run action until the record has reloaded', () => {
+    fixture.detectChanges();
+    const form = fixture.componentInstance;
+    const post = form.viewConfig.metadata.formActions[0];
+    const reload = new Subject<any>();
+    api.fetch.and.returnValue(reload);
+
+    form.onAction(post);
+    form.onAction(post);
+
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(form.saving).toBeTrue();
+
+    reload.next({ voucher: { id: 7, posted: true } });
+
     expect(form.saving).toBeFalse();
   });
 

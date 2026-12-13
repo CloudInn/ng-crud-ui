@@ -6,7 +6,7 @@
   {{ 'Maximum file size: 1 MB.' | translate }}
             </p>
         </mat-hint>
-        <div class="upload_container">
+        <div class="upload_container" *ngIf="formControls[config?.name].enabled">
             <ng-crud-file-upload [formControlName]="config?.name" #fileInput></ng-crud-file-upload>
         </div>
         <mat-error *ngIf="formControls[config?.name].hasError('requiredFileType')">
@@ -34,7 +34,7 @@
                         <mat-icon class="download_icon" id="{{'download-btn-' + i}}">file_download</mat-icon>
                     </a>
                 </td>
-                <td>
+                <td *ngIf="formControls[config?.name].enabled">
                     <button mat-icon-button class="icon_btn delete_btn" (click)="deleteFile(file,i)">
                         <mat-icon class="delete_icon" id="{{'delete-btn-' + i}}">delete_outline</mat-icon>
                     </button>

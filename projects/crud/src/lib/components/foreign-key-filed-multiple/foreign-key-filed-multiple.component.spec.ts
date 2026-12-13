@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { UntypedFormControl } from '@angular/forms';
 import { of } from 'rxjs';
 
 import { ForeignKeyFiledMultipleComponent } from './foreign-key-filed-multiple.component';
@@ -22,6 +23,19 @@ describe('ForeignKeyFiledMultipleComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+describe('ForeignKeyFiledMultipleComponent changes', () => {
+  it('marks the form changed when the user picks options', () => {
+    const multiple: any = Object.create(ForeignKeyFiledMultipleComponent.prototype);
+    multiple.config = { name: 'tags', resolveValueFrom: 'id' };
+    multiple._underlyingCtrl = new UntypedFormControl([]);
+    multiple.currentControl = new UntypedFormControl([]);
+
+    multiple.selected([7]);
+
+    expect(multiple.currentControl.dirty).toBeTrue();
   });
 });
 

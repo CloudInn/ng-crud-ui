@@ -55,11 +55,13 @@ export class FormsetComponent implements OnChanges {
       formGroup.controls[hidden_field.name]?.patchValue(null);
     }
     this.formArray.push(formGroup);
+    this.formArray.markAsDirty();
 
   }
 
   delete(index) {
     this.formArray.removeAt(index);
+    this.formArray.markAsDirty();
   }
 
   trackByFn(index) {

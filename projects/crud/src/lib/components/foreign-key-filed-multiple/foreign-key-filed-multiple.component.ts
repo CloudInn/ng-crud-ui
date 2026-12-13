@@ -91,6 +91,7 @@ export class ForeignKeyFiledMultipleComponent implements OnChanges {
 
   selected(event): void {
     this.setFormControlValue([...event]);
+    this.currentControl.markAsDirty();
   }
 
   openListingDialog(event: Event) {
@@ -107,6 +108,7 @@ export class ForeignKeyFiledMultipleComponent implements OnChanges {
       if (result && result.value) {
         const selectedFromPopUp = result.value[this.config.resolveValueFrom];
         this.setFormControlValue([...this.selectedOptions, selectedFromPopUp]);
+        this.currentControl.markAsDirty();
       }
     });
   }

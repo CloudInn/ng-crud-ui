@@ -15,6 +15,19 @@ describe('ForeignKeyFieldComponent syncControlState', () => {
     field.ngOnChanges();
   });
 
+  it('marks the form changed when the user picks or clears an account, not when it loads', () => {
+    expect(outer.dirty).toBeFalse();
+
+    field.selectOption({ id: 5 });
+
+    expect(outer.dirty).toBeTrue();
+    outer.markAsPristine();
+
+    field._underlyingCtrl.setValue('');
+
+    expect(outer.dirty).toBeTrue();
+  });
+
   it('shows a server error set on the outer control after the first render', () => {
     outer.setErrors({ server: 'Choose an account.' });
 

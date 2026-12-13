@@ -37,6 +37,15 @@ describe('DateTimePickerComponent disabled state', () => {
     picker.ngOnChanges();
   });
 
+  it('marks the form changed once a date is picked', () => {
+    picker.ngOnInit();
+
+    picker.selectedMoment.setValue(new Date(2026, 9, 22));
+
+    expect(outer.value).toBe('2026-10-22');
+    expect(outer.dirty).toBeTrue();
+  });
+
   it('disables its input while the form control is disabled', () => {
     outer.disable();
 
