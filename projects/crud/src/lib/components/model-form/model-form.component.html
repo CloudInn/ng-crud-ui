@@ -19,6 +19,9 @@
             <div class="one" *ngFor="let err of searchErrors">{{ err }}</div>
             <div class="one" *ngFor="let err of searchFieldErrors">{{ err.key }} : {{ err.value }}</div>
         </div>
+        <div class="err-container" *ngIf="formErrors.length">
+            <div class="one" *ngFor="let err of formErrors">{{ err }}</div>
+        </div>
         <div class="crud-form-body" [ngStyle]="{'display': (initialLoading && mode==='edit')?'none':''}">
             <div class="saving-overlay" *ngIf="saving">
                 <mat-spinner diameter="60"></mat-spinner>
@@ -32,7 +35,7 @@
                                 </button>
                                 <mat-menu #menu="matMenu">
                                     <div *ngFor="let link of dropDownActionButtons; last as last">
-                                        <button *ngIf="link?.isShown" mat-button class="header_btn"
+                                        <button *ngIf="isShown(link)" mat-button class="header_btn" [disabled]="isBlockedByEdits(link)"
                                             [ngStyle]="getStyles(link)" id="{{link.name}}-btn" (click)="onAction(link)">
                                             <mat-icon *ngIf="link.icon">{{link.icon}}</mat-icon>
                                             {{link.name | translate}}
@@ -43,8 +46,8 @@
                             </ng-container>
                         </span>
                         <ng-container *ngFor="let link of normalActionButtons;">
-                            <button [ngStyle]="getStyles(link)" mat-raised-button *ngIf="link?.isShown" class="header_btn history"
-                                attr.data-cy="{{link.name | getSelector}}"
+                            <button [ngStyle]="getStyles(link)" mat-raised-button *ngIf="isShown(link)" class="header_btn history"
+                                attr.data-cy="{{link.name | getSelector}}" [disabled]="isBlockedByEdits(link)"
                                 (click)="onAction(link)">
                                 {{link.name | translate}}
                             </button>
@@ -76,7 +79,7 @@
                                             <ng-container *ngFor="let config3 of subFormsets; let i=index">
                                                 <div class="formset_container">
                                                     <ng-crud-formset class="FormCell" [config]="config3" [mode]="mode"
-                                                        [formGroup]="formGroup">
+                                                        [formGroup]="formGroup" [readOnly]="readOnly">
                                                     </ng-crud-formset>
                                                 </div>
                                             </ng-container>
@@ -127,7 +130,7 @@
                                     </mat-expansion-panel-header>
                                     <ng-container *ngFor="let config of formsets; let i=index">
                                         <div class="formset_container">
-                                            <ng-crud-formset class="FormCell" [config]="config" [mode]="mode" [formGroup]="formGroup">
+                                            <ng-crud-formset class="FormCell" [config]="config" [mode]="mode" [formGroup]="formGroup" [readOnly]="readOnly">
                                             </ng-crud-formset>
                                         </div>
                                     </ng-container>
@@ -139,7 +142,7 @@
 
                 <div class="actions">
                     <div *ngIf="mode==='edit' || mode==='create' || openedInaialog;else search" class="edit-view">
-                        <ng-container *ngIf="!openedInaialog">
+                        <ng-container *ngIf="!openedInaialog && !readOnly">
                             <button mat-raised-button id="saveAndEdit-btn" data-cy="save-and-edit-button" class="submit-button saveAndEdit"
                                 [disabled]="disabled" (click)="_onSubmit('saveAndEdit')">
                                 {{ 'Save and Edit' | translate }}
@@ -149,7 +152,7 @@
                                 {{ 'Save and Add' | translate }}
                             </button>
                         </ng-container>
-                        <button mat-raised-button id="save-btn" [disabled]="disabled" data-cy="save-button"
+                        <button *ngIf="!readOnly" mat-raised-button id="save-btn" [disabled]="disabled" data-cy="save-button"
                             [ngClass]="{'wide-save-btn': openedInaialog, 'submit-button save': !openedInaialog}"
                             (click)="_onSubmit('save')">
                             {{ 'Save' | translate }}

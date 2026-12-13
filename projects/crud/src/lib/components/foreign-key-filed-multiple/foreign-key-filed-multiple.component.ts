@@ -6,6 +6,7 @@ import { HttpParams } from '@angular/common/http';
 import { ApiService } from '../../services/api.service';
 import { MatDialog } from '@angular/material/dialog';
 import { ListingDialogComponent } from '../../containers/listing-dialog/listing-dialog.component';
+import { appendSearchFilters } from '../../search-filter';
 
 @Component({
     standalone: false,
@@ -62,7 +63,7 @@ export class ForeignKeyFiledMultipleComponent implements OnChanges {
       });
     }
     if (this.controlConfig.metadata.filter && value && value !== '') {
-      params = params.append(`filter{${this.controlConfig.metadata.searchParam}.icontains}`, value.toLowerCase());
+      params = appendSearchFilters(params, this.controlConfig.metadata.searchParam, value);
     }
     this.api.fetch(apiUrl, params).subscribe(response => {
       if (response.results) {

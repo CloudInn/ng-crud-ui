@@ -32,8 +32,14 @@ export class FormFieldComponent implements OnChanges, OnInit {
   ) {
   }
 
-  dateHint(value: any): string {
-    return this.dateHintFn && value ? this.dateHintFn(value) : '';
+  getFieldHint(value: any): string {
+    if (this.config.hint) {
+      return this.config.hint(value);
+    }
+    if (!value) {
+      return '';
+    }
+    return this.config.type === 'date' && this.dateHintFn ? this.dateHintFn(value) : '';
   }
 
   ngOnChanges(changes: SimpleChanges) {

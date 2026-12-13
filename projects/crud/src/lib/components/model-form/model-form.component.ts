@@ -1,13 +1,13 @@
 import { ActionDialogComponent } from '../action-dialog/action-dialog.component';
 import { Component, OnInit, Input, Output, EventEmitter, ViewChild, ElementRef, OnDestroy } from '@angular/core';
-import { UntypedFormArray, UntypedFormGroup, ValidationErrors } from '@angular/forms';
+import { AbstractControl, UntypedFormArray, UntypedFormGroup, ValidationErrors } from '@angular/forms';
 
 import { ApiService } from '../../services/api.service';
 import { FormService } from '../../services/form.service';
-import { FieldConfig, FieldSetControlConfig } from '../../models/metadata';
+import { FieldConfig, FieldSetControlConfig, FormSetControlConfig } from '../../models/metadata';
 // type-only: models/views imports this component back, and from Angular 14 the partial compiler
 // rejects that cycle (NG3003). A type import is erased, so nothing changes at runtime.
-import type { FormViewer } from '../../models/views';
+import type { FormActions, FormViewer } from '../../models/views';
 import { HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -16,6 +16,7 @@ import { IframeModalComponent } from '../../components/iframe-modal/iframe-modal
 import { SearchDialogComponent } from '../../containers/search-dialog/search-dialog.component';
 import { AttachmentsService } from '../../services/attachments.service';
 import { Subscription } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import * as moment_ from 'moment';
 const moment = (moment_ as any).default ?? moment_;
 import { DateAdapter, MAT_DATE_FORMATS } from '@angular/material/core';
@@ -23,6 +24,7 @@ import { CustomDateAdapter, MY_FORMATS } from '../../custom-date-adapter';
 import { HistoryComponent } from '../history/history.component';
 import { TranslateService } from '@ngx-translate/core';
 import { ErrorHanlderService } from '../../services/error-hanlder.service';
+import { getSavedMessage } from '../../saved-message';
 
 @Component({
     standalone: false,
@@ -60,11 +62,14 @@ export class ModelFormComponent implements OnInit, OnDestroy {
     dropDownActionButtons: any = [];
     normalActionButtons: any = [];
     response: any;
+    record: any;
+    readOnly = false;
     isExpanded: boolean = false;
     viewMode;
     iframeSrc = '';
     subscriptions = new Subscription();
     searchErrors: string[] = [];
+    formErrors: string[] = [];
     searchFieldErrors: Array<{ key: string, value: string }> = [];
     hasSearchError = false;
     constructor(
@@ -139,6 +144,10 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             this.mode = 'create';
             this.submitButtonText = this.translate.instant('Create');
             this.formGroup = this.formService.create(this.controlsConfig);
+            this.readOnly = this.viewConfig.metadata.canAdd === false;
+            if (this.readOnly) {
+                this.formGroup.disable();
+            }
         } else if (this.id !== null) {
             this.mode = 'edit';
             this.initialLoading = true;
@@ -146,7 +155,18 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             this.actions = this.viewConfig.actions;
             this.editForm(this.id, 'openPage');
         }
+        if (this.isSavedMessageCarried() && (this.mode === 'create' || this.mode === 'edit')) {
+            this.showSavedMessageFromUrl();
+        }
         this.updateFormBasedOnWindowMessages();
+    }
+
+    private showSavedMessageFromUrl(): void {
+        const saved = this.router.parseUrl(this.router.url).queryParamMap.get('saved');
+        if (saved === 'created' || saved === 'updated') {
+            this.openSnackBar(getSavedMessage(this.translate, this.viewConfig.metadata.label, saved), 'success');
+            this.router.navigate([], { queryParams: { saved: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        }
     }
 
     appendIframeSrc(id?) {
@@ -180,6 +200,11 @@ export class ModelFormComponent implements OnInit, OnDestroy {
                 data_modified = data[this.viewConfig.metadata.search_key];
             }
             this.formGroup = this.formService.update(this.controlsConfig, data_modified);
+            this.record = data_modified;
+            this.readOnly = !!this.viewConfig.metadata.isReadOnly?.(this.record);
+            if (this.readOnly) {
+                this.formGroup.disable();
+            }
             if (!state) {
                 this.showSuccessMessage();
             }
@@ -225,8 +250,23 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         }
     }
 
+    isShown(link: FormActions): boolean {
+        if (typeof link.isShown !== 'function') {
+            return !!link.isShown;
+        }
+        return !!this.record && link.isShown(this.record);
+    }
+
+    isBlockedByEdits(link: FormActions): boolean {
+        return link.action === 'run' && this.formGroup.dirty;
+    }
+
     onAction(link: any): void {
         switch (link.action) {
+            case 'run':
+                this.runAction(link);
+                break;
+
             case 'iframe':
                 this.openIframe(link);
                 break;
@@ -243,6 +283,22 @@ export class ModelFormComponent implements OnInit, OnDestroy {
                 this.requestAction(link);
                 break;
         }
+    }
+
+    private runAction(link: any): void {
+        if (this.saving) {
+            return;
+        }
+        this.saving = true;
+        this.formErrors = [];
+        link.run(this.record).pipe(finalize(() => this.saving = false)).subscribe(res => {
+            this.editForm(this.id, 'run');
+            if (res?.message) {
+                this.openSnackBar(res.message, 'success');
+            }
+        }, err => {
+            this.displayError(err.error);
+        });
     }
 
     private handleRequest(link: any): void {
@@ -354,8 +410,8 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             this.editForm(this.id);
         } else {
             this.initialLoading = false;
-            this.router.navigate([`${url.substr(0, url.indexOf('add'))}/${this.id}`]);
-            this.showSuccessMessage();
+            this.router.navigate([`${url.substr(0, url.indexOf('add'))}/${this.id}`], this.getSavedNavigationExtras());
+            this.showSuccessMessageUnlessCarried();
         }
     }
     saveAndAdd() {
@@ -364,27 +420,53 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             this.is_ready = true;
         }
         this.formGroup = this.formService.create(this.controlsConfig);
-        const url = this.router.url;
-        this.router.navigate([`${url.substr(0, url.indexOf(this.id))}/add`]);
+        const path = this.router.url.split('?')[0];
+        const staysOnAddPage = this.mode === 'create';
+        this.router.navigate([`${path.substring(0, path.lastIndexOf('/'))}/add`], staysOnAddPage ? undefined : this.getSavedNavigationExtras());
         this.initialLoading = false;
-        this.showSuccessMessage();
+        if (staysOnAddPage) {
+            this.showSuccessMessage();
+        } else {
+            this.showSuccessMessageUnlessCarried();
+        }
     }
     save() {
         this.is_ready = false;
         if (!this.openedInaialog) {
             const url = this.router.url;
             if (this.mode === 'create') {
-                this.router.navigate([url.substr(0, url.indexOf('add'))]);
+                this.router.navigate([url.substr(0, url.indexOf('add'))], this.getSavedNavigationExtras());
             } else {
-                this.router.navigate([url.substr(0, url.indexOf(this.id))]);
+                this.router.navigate([url.substr(0, url.indexOf(this.id))], this.getSavedNavigationExtras());
             }
         }
-        this.showSuccessMessage();
+        this.showSuccessMessageUnlessCarried();
+    }
+
+    getSavedNavigationExtras(): { queryParams: { saved: string } } | undefined {
+        if (this.isSavedMessageCarried()) {
+            return { queryParams: { saved: this.mode === 'create' ? 'created' : 'updated' } };
+        }
+        return undefined;
+    }
+
+    showSuccessMessageUnlessCarried(): void {
+        if (!this.isSavedMessageCarried()) {
+            this.showSuccessMessage();
+        }
+    }
+
+    isSavedMessageCarried(): boolean {
+        return !!this.viewConfig.metadata.savedMessageInUrl && !this.openedInaialog;
     }
 
     showSuccessMessage(): void {
-        const mode = this.mode === 'create' ? 'created' : 'updated';
-        this.openSnackBar(`Your ${this.viewConfig.metadata.label} is ${mode} successfully`, 'success');
+        const saved = this.mode === 'create' ? 'created' : 'updated';
+        const label = this.viewConfig.metadata.label;
+        const message = this.viewConfig.metadata.savedMessageInUrl
+            ? getSavedMessage(this.translate, label, saved)
+            : `Your ${label} is ${saved} successfully`;
+        this.openSnackBar(message, 'success');
     }
 
     isEmptyObject(obj) {
@@ -413,6 +495,8 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             return;
         }
         this.saving = true;
+        this.clearServerErrors(this.formGroup);
+        this.formErrors = [];
         this.viewConfig.metadata.default_filters = [];
         if (this.formGroup.valid) {
             this.disabled = true;
@@ -425,6 +509,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
                     this.disabled = false;
                     this.id = res[this.viewConfig.metadata.search_key].id;
                     this.response = res[this.viewConfig.metadata.search_key];
+                    this.record = this.response;
                     this.handlePostSubmit(action_type, res);
 
                 }, (error) => {
@@ -438,6 +523,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
                     this.initialLoading = true;
                     this.disabled = false;
                     this.response = res[this.viewConfig.metadata.search_key];
+                    this.record = this.response;
                     this.handlePostSubmit(action_type, res);
                 }, (error) => {
                     this.saving = false;
@@ -472,6 +558,13 @@ export class ModelFormComponent implements OnInit, OnDestroy {
                     this.checkForirgnKey(f);
                     this.modifyDateFields(f);
                 });
+            } else if (ctrl.type === 'formset' && this.viewConfig.metadata.convertFormsetRows) {
+                (this.formGroup.get(ctrl.name) as UntypedFormArray).controls.forEach((row: UntypedFormGroup) => {
+                    ctrl.control['fields'].forEach(f => {
+                        this.checkForirgnKey(f, row);
+                        this.modifyDateFields(f, row);
+                    });
+                });
             } else {
                 this.checkForirgnKey(ctrl);
                 this.modifyDateFields(ctrl);
@@ -479,15 +572,15 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         });
     }
 
-    modifyDateFields(ctrl) {
+    modifyDateFields(ctrl, group: UntypedFormGroup = this.formGroup) {
         if (ctrl.type === 'date') {
-            if (this.formGroup.get([ctrl.name]).value !== null) {
-                let date = this.formGroup.get([ctrl.name]).value;
+            if (group.get([ctrl.name]).value !== null) {
+                let date = group.get([ctrl.name]).value;
                 if (typeof date !== 'string') {
                     date = moment(date).format('YYYY-MM-DD');
                 }
-                this.formGroup.get([ctrl.name]).patchValue(date);
-                this.formGroup.updateValueAndValidity();
+                group.get([ctrl.name]).patchValue(date);
+                group.updateValueAndValidity();
             }
         }
     }
@@ -513,9 +606,9 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         }
     }
 
-    checkForirgnKey(ctrl) {
+    checkForirgnKey(ctrl, group: UntypedFormGroup = this.formGroup) {
         if (ctrl.type === 'foreignKey') {
-            this.updateForiegnKeyField(ctrl);
+            this.updateForiegnKeyField(ctrl, group);
         }
         if (ctrl.type === 'foreignKey_multiple') {
             this.updateForiegnKeyMultipleField(ctrl);
@@ -551,16 +644,101 @@ export class ModelFormComponent implements OnInit, OnDestroy {
     }
 
     displayError(error) {
+        this.formErrors = [];
+        const inForm = this.viewConfig.metadata.showServerErrorsInForm;
+        if (inForm && (error === null || typeof error !== 'object')) {
+            this.openSnackBar(this.translate.instant('Something went wrong. Please try again.'), 'error');
+            return;
+        }
+        if (inForm && this.placeErrors(this.formGroup, error, this.listFieldConfigs(this.controlsConfig))) {
+            return;
+        }
         if (error?.non_field_errors) {
             this.openSnackBar(`${error.non_field_errors[0]}`, 'error');
         } else if (Object.keys(error)?.length) {
             let message = '';
             Object.keys(error).forEach((key: string) => {
-                message += key + ' : ' + error[key];
+                message += inForm && key === 'detail' ? error[key] : key + ' : ' + error[key];
             });
             this.openSnackBar(message, 'error');
         } else {
             this.openSnackBar(this.translate.instant('Please review your data and try again!'), 'error');
+        }
+    }
+
+    private listFieldConfigs(configs: FieldConfig[]): FieldConfig[] {
+        return (configs ?? []).reduce((fields, config) => {
+            return fields.concat(config.type === 'fieldset' ? (config.control as FieldSetControlConfig).fields : [config]);
+        }, [] as FieldConfig[]);
+    }
+
+    private placeErrors(control: AbstractControl, body: any, configs: FieldConfig[]): boolean {
+        if (!body || typeof body !== 'object') {
+            return false;
+        }
+        let placed = false;
+        Object.keys(body).forEach(key => {
+            if (key !== 'detail' && key !== 'error') {
+                placed = this.placeError(control, key, body[key], configs) || placed;
+            }
+        });
+        return placed;
+    }
+
+    private placeError(control: AbstractControl, key: string, value: any, configs: FieldConfig[]): boolean {
+        const child = control.get([key]);
+        const config = configs.find(item => item.name === key);
+        if (child && 'controls' in child && this.hasNestedErrors(value)) {
+            const rowConfigs = (config?.control as FormSetControlConfig)?.fields ?? configs;
+            return this.placeErrors(child, value, rowConfigs);
+        }
+        const messages = this.flattenMessages(value);
+        if (!messages.length) {
+            return false;
+        }
+        const isLeaf = child && !('controls' in child);
+        if (isLeaf && this.canShowServerError(config) && this.isMessageList(value)) {
+            child.setErrors({ server: messages.join(' ') });
+            child.markAsTouched();
+        } else if (!isLeaf && this.isMessageList(value)) {
+            this.formErrors.push(...messages);
+        } else {
+            this.formErrors.push(...messages.map(message => `${key} : ${message}`));
+        }
+        return true;
+    }
+
+    private hasNestedErrors(value: any): boolean {
+        const isObject = item => item !== null && typeof item === 'object';
+        return Array.isArray(value) ? value.some(isObject) : isObject(value);
+    }
+
+    private flattenMessages(value: any): string[] {
+        if (typeof value === 'string') {
+            return [value];
+        }
+        if (value !== null && typeof value === 'object') {
+            return (Object.values(value) as any[]).reduce<string[]>((messages, item) => messages.concat(this.flattenMessages(item)), []);
+        }
+        return [];
+    }
+
+    /** Only these field templates render the `server` error; a foreign-key input shows it only with syncControlState. */
+    private canShowServerError(config: FieldConfig): boolean {
+        return !!config && config.isEditable !== false && !config.isHidden
+            && (['text', 'number', 'date'].includes(config.type ?? 'text') || (config.type === 'foreignKey' && !!config.syncControlState));
+    }
+
+    private isMessageList(value: any): boolean {
+        return ([] as any[]).concat(value).every(item => typeof item === 'string');
+    }
+
+    private clearServerErrors(control: AbstractControl): void {
+        if ('controls' in control) {
+            Object.values((control as UntypedFormGroup).controls).forEach(child => this.clearServerErrors(child));
+        } else if (control.hasError('server')) {
+            const { server, ...others } = control.errors;
+            control.setErrors(Object.keys(others).length ? others : null);
         }
     }
 
@@ -579,13 +757,13 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         return fields;
     }
 
-    updateForiegnKeyField(element) {
-        if (this.formGroup.get(element.name) !== null &&
-            this.formGroup.get(element.name).value !== null &&
-            typeof (this.formGroup.get(element.name).value) !== 'string'
-            && typeof (this.formGroup.get(element.name).value) !== 'number') {
-            this.formGroup.get(element.name).patchValue(this.formGroup.get(element.name).value[element.resolveValueFrom]);
-            this.formGroup.updateValueAndValidity();
+    updateForiegnKeyField(element, group: UntypedFormGroup = this.formGroup) {
+        if (group.get(element.name) !== null &&
+            group.get(element.name).value !== null &&
+            typeof (group.get(element.name).value) !== 'string'
+            && typeof (group.get(element.name).value) !== 'number') {
+            group.get(element.name).patchValue(group.get(element.name).value[element.resolveValueFrom]);
+            group.updateValueAndValidity();
         }
     }
 

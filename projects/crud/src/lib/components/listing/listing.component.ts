@@ -11,6 +11,7 @@ import { ApiService } from '../../services/api.service';
 import { IFrameMode, ListViewer } from '../../models/views';
 import { HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { SelectionModel } from '@angular/cdk/collections';
 import { IframeModalComponent } from '../iframe-modal/iframe-modal.component';
@@ -19,6 +20,7 @@ import { SearchDialogComponent } from '../../containers/search-dialog/search-dia
 import { ListingDialogComponent } from '../../containers/listing-dialog/listing-dialog.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { getSavedMessage } from '../../saved-message';
 
 @Component({
     standalone: false,
@@ -59,6 +61,7 @@ export class ListingComponent implements OnInit, AfterViewInit {
         private listingDialogRef: MatDialogRef<ListingDialogComponent>,
         private router: Router,
         private activeRoute: ActivatedRoute,
+        private snackBar: MatSnackBar,
         private translate: TranslateService
     ) {
         this.activeRoute.queryParams.subscribe(params=>{
@@ -72,7 +75,24 @@ export class ListingComponent implements OnInit, AfterViewInit {
         }
         this.pages = Number(this.searchParams.get('page'));
         this.mode = this.viewConfig.search.mode ? this.viewConfig.search.mode : 'normal';
+        if (this.viewConfig.metadata.bulkActionsAlwaysShown) {
+            this.selection.compareWith = isSameRow;
+        }
+        if (this.viewConfig.metadata.savedMessageInUrl && !this.viewConfig.dialog_mode && this.mode !== 'pick') {
+            this.showSavedMessage();
+        }
         this.populateDataTable();
+    }
+
+    private showSavedMessage(): void {
+        const saved = this.queryParams?.['saved'];
+        if (saved === 'created' || saved === 'updated') {
+            this.snackBar.open(getSavedMessage(this.translate, this.viewConfig.metadata.label, saved), '', {
+                duration: 5000,
+                panelClass: ['result-snackbar', 'success-bar']
+            });
+            this.router.navigate([], { queryParams: { saved: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        }
     }
     ngAfterViewInit() {
         if (this.viewConfig.search.enabled) {
@@ -134,6 +154,8 @@ export class ListingComponent implements OnInit, AfterViewInit {
                     } else {
                         if (typeof element[f.name] === 'boolean' && element[f.name]) {
                             element[f.name] = 'boolean';
+                        } else if (element[f.name] === false && f.showCrossWhenFalse) {
+                            element[f.name] = 'boolean-false';
                         }
                     }
                     return finalArray ? finalArray : element ? element[f.name] : '';
@@ -181,7 +203,7 @@ export class ListingComponent implements OnInit, AfterViewInit {
 
     populateParams(defaultFilter?) {
         if (this.queryParams) {
-            Object.keys(this.queryParams).forEach(paramKey => {
+            Object.keys(this.queryParams).filter(paramKey => !this.viewConfig.metadata.savedMessageInUrl || paramKey !== 'saved').forEach(paramKey => {
                 if(defaultFilter){
                     defaultFilter.push(
                         {
@@ -520,4 +542,8 @@ export class ListingComponent implements OnInit, AfterViewInit {
             }
         });
     }
+}
+
+function isSameRow(a: any, b: any): boolean {
+    return a?.id !== undefined && b?.id !== undefined ? a.id === b.id : a === b;
 }

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 
 import { DateTimePickerComponent } from './date-time-picker.component';
 
@@ -21,5 +22,28 @@ describe('DateTimePickerComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+});
+
+describe('DateTimePickerComponent disabled state', () => {
+  let picker: DateTimePickerComponent;
+  let outer: UntypedFormControl;
+
+  beforeEach(() => {
+    outer = new UntypedFormControl(null);
+    picker = new DateTimePickerComponent();
+    picker.formGroup = new UntypedFormGroup({ at: outer });
+    picker.config = { name: 'at', label: 'At' };
+    picker.ngOnChanges();
+  });
+
+  it('disables its input while the form control is disabled', () => {
+    outer.disable();
+
+    expect(picker.selectedMoment.disabled).toBeTrue();
+
+    outer.enable();
+
+    expect(picker.selectedMoment.enabled).toBeTrue();
   });
 });

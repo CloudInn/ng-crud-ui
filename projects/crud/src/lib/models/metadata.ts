@@ -58,6 +58,7 @@ export class FieldConfig {
         'date' | 'datetime' | 'foreignKey' | 'formset' | 'datetime' | 'time' |
         'fieldset' | 'custom_element' | 'custom_component' | 'foreignKey_multiple' = 'text';
     isEditable?: boolean = true;
+    hint?: (value: any) => string;
     customElement?: CustomElementConfig;
     customComponent?: CustomElementConfig;
     isSearchable?: boolean = true;
@@ -81,6 +82,8 @@ export class FieldConfig {
     equalsTo?: string;
     postSubmitHookActions?: PostSubmitAction[];
     translate?: boolean;
+    showCrossWhenFalse?: boolean;
+    syncControlState?: boolean;
     errorMessages?: ErrorMessage[];
     cellStyle?: {};
     dropDownDisplay?: string;
@@ -134,7 +137,13 @@ export interface Metadata {
     filter_key?: string[];
     default_filters?: any[];
     formActions: FormActions[];
+    canAdd?: boolean;
+    isReadOnly?: (record: any) => boolean;
     bulkActions?: any[];
+    bulkActionsAlwaysShown?: boolean;
+    savedMessageInUrl?: boolean;
+    convertFormsetRows?: boolean;
+    showServerErrorsInForm?: boolean;
     externalViews?: any[];
     isDialog?: boolean;
     sortBy?: string;

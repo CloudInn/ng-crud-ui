@@ -1,6 +1,6 @@
-import { Component, OnChanges, Input, OnInit } from '@angular/core';
+import { Component, OnChanges, OnDestroy, Input, OnInit } from '@angular/core';
 import { UntypedFormGroup, UntypedFormControl } from '@angular/forms';
-import { Observable, of, Subject } from 'rxjs';
+import { Observable, of, Subject, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 
@@ -8,6 +8,8 @@ import { ApiService } from '../../services/api.service';
 import { FieldConfig, ForeignKeyControlConfig } from '../../models/metadata';
 import { ListingDialogComponent } from '../../containers/listing-dialog/listing-dialog.component';
 import { HttpParams } from '@angular/common/http';
+import { appendSearchFilters } from '../../search-filter';
+import { followDisabledState } from '../../control-state';
 
 @Component({
     standalone: false,
@@ -16,7 +18,7 @@ import { HttpParams } from '@angular/common/http';
   templateUrl: './foreign-key-field.component.html',
   styles: ['.input_icon{color: rgba(165, 151, 151, 0.87);height: 16px !important;cursor: pointer;margin-left: -20px;}']
 })
-export class ForeignKeyFieldComponent implements OnChanges, OnInit {
+export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
 
   @Input() formGroup: UntypedFormGroup;
   @Input() forcedSearchParams: any = [];
@@ -28,6 +30,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit {
   availableOptions: Observable<any[]>;
   _underlyingCtrl = new UntypedFormControl(null);
   hasValue = false;
+  private outerStatusSubscription: Subscription;
 
   constructor(private api: ApiService, private dialog: MatDialog) {
     this.displayFn = this.displayFn.bind(this);
@@ -51,6 +54,9 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit {
         this._setControlValue(ctrl.value);
         this._underlyingCtrl.setValue(ctrl.value);
         this.hasValue = true;
+      } else if (this.config.syncControlState) {
+        this._underlyingCtrl.setValue(null, { emitEvent: false });
+        this.hasValue = false;
       }
       this.formGroup.valueChanges.subscribe(() => {
         if (this.formGroup.get([this.config.name]).touched) {
@@ -67,7 +73,14 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit {
         }
       }
       });
-      this._underlyingCtrl.setErrors(this.formGroup.get([this.config.name]).errors);
+      this.outerStatusSubscription?.unsubscribe();
+      this.outerStatusSubscription = followDisabledState(ctrl, this._underlyingCtrl);
+      if (this.config.syncControlState) {
+        this.outerStatusSubscription.add(ctrl.statusChanges.subscribe(() => this.syncErrors(ctrl)));
+        this.syncErrors(ctrl);
+      } else {
+        this._underlyingCtrl.setErrors(ctrl.errors);
+      }
       this._underlyingCtrl.valueChanges.subscribe(value => {
         if ((typeof value) === 'string') {
           if (this.hasValue) {
@@ -114,6 +127,17 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit {
   }
 
   ngOnInit() {
+  }
+
+  ngOnDestroy() {
+    this.outerStatusSubscription?.unsubscribe();
+  }
+
+  private syncErrors(ctrl: UntypedFormControl) {
+    this._underlyingCtrl.setErrors(ctrl.errors);
+    if (ctrl.touched || ctrl.hasError('server')) {
+      this._underlyingCtrl.markAsTouched();
+    }
   }
 
   selectOption(value) {
@@ -176,7 +200,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit {
     let params = new HttpParams();
     if (this.controlConfig.metadata.filter) {
       if (value !== '') {
-        params = params.append(`filter{${this.controlConfig.metadata.searchParam}.icontains}`, filterValue.toLowerCase());
+        params = appendSearchFilters(params, this.controlConfig.metadata.searchParam, filterValue);
       }
     } else {
       params = params.append(this.controlConfig.metadata.searchParam, filterValue.toLowerCase());
@@ -200,6 +224,9 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit {
 
   openListingDialog(event: Event) {
     event.stopPropagation();
+    if (this._underlyingCtrl.disabled) {
+      return;
+    }
     const ref = this.dialog.open(ListingDialogComponent, {
       width: '90%',
       height: '90%',

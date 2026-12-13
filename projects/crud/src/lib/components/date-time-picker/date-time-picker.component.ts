@@ -1,5 +1,7 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnChanges, OnDestroy, OnInit, Input } from '@angular/core';
 import { UntypedFormControl } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { followDisabledState } from '../../control-state';
 import * as moment_ from 'moment';
 const moment = (moment_ as any).default ?? moment_;
 
@@ -9,10 +11,11 @@ const moment = (moment_ as any).default ?? moment_;
   templateUrl: './date-time-picker.component.html',
   styleUrls: ['./date-time-picker.component.css']
 })
-export class DateTimePickerComponent implements OnInit {
+export class DateTimePickerComponent implements OnChanges, OnInit, OnDestroy {
   @Input() formGroup;
   @Input() config;
   public selectedMoment = new UntypedFormControl(null);
+  private disabledSubscription: Subscription;
   constructor() { }
 
   ngOnInit() {
@@ -24,6 +27,15 @@ export class DateTimePickerComponent implements OnInit {
         this.setValue(momentValue);
       }
     });
+  }
+
+  ngOnChanges() {
+    this.disabledSubscription?.unsubscribe();
+    this.disabledSubscription = followDisabledState(this.formGroup.get([this.config.name]), this.selectedMoment);
+  }
+
+  ngOnDestroy() {
+    this.disabledSubscription?.unsubscribe();
   }
 
   setValue(value) {

@@ -20,10 +20,12 @@
          attr.data-cy="{{config.label | getSelector}}-input" [matDatepicker]="myDatepicker" />
         <mat-error *ngIf="f[config.name].hasError('required') && (f[config.name].dirty || f[config.name].touched)" id="{{config.name}}-required-error">
             {{ 'this field is required' | translate }}</mat-error>
+        <mat-error *ngIf="f[config.name].hasError('server')" id="{{config.name}}-server-error">
+            {{ f[config.name].getError('server') }}</mat-error>
         <mat-datepicker-toggle matSuffix [for]="myDatepicker" style="color: #2A55A2"></mat-datepicker-toggle>
         <mat-datepicker [startAt]="config?.DatePickerStartAt" [calendarHeaderComponent]="calendarHeader"
             #myDatepicker></mat-datepicker>
-        <mat-hint class="crud-date-hint" *ngIf="dateHint(f[config.name].value)">{{ dateHint(f[config.name].value) }}</mat-hint>
+        <mat-hint class="crud-date-hint" *ngIf="getFieldHint(f[config.name].value)">{{ getFieldHint(f[config.name].value) }}</mat-hint>
     </mat-form-field>
 
     <ng-container *ngSwitchCase="'foreignKey'">
@@ -53,6 +55,9 @@
     <mat-form-field *ngSwitchDefault>
         <mat-label>{{ config?.label | translate }}</mat-label>
         <input matInput [formControlName]="config?.name" attr.data-cy="{{config.label | getSelector}}-input" id="{{config?.name}}-field" [maxlength]="config?.maxlength" [required]="f[config?.name].hasError('required') && mode !== 'search'" [type]="config?.control ? config?.control.type : 'text'" [readonly]="config.disabled !== undefined ? config.disabled : false"/>
+        <mat-error *ngIf="f[config.name].hasError('server')" id="{{config.name}}-server-error">
+            {{ f[config.name].getError('server') }}</mat-error>
+        <mat-hint *ngIf="getFieldHint(f[config.name].value)">{{ getFieldHint(f[config.name].value) }}</mat-hint>
         <ng-container *ngIf="mode !== 'search'">
             <mat-error *ngIf="f[config.name].hasError('required') && (f[config.name].dirty || f[config.name].touched)" id="{{config.name}}-required-error">
                 {{ 'this field is required' | translate }}</mat-error>

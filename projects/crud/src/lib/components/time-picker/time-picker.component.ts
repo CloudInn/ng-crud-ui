@@ -1,5 +1,7 @@
-import { Component, OnInit, Input } from '@angular/core';
+import { Component, OnChanges, OnDestroy, OnInit, Input } from '@angular/core';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { Subscription } from 'rxjs';
+import { followDisabledState } from '../../control-state';
 import { AmazingTimePickerService } from '@cloudinn/amazing-time-picker';
 import * as moment_ from 'moment';
 const moment = (moment_ as any).default ?? moment_;
@@ -10,10 +12,11 @@ const moment = (moment_ as any).default ?? moment_;
   templateUrl: './time-picker.component.html',
   styleUrls: ['./time-picker.component.css']
 })
-export class TimePickerComponent implements OnInit {
+export class TimePickerComponent implements OnChanges, OnInit, OnDestroy {
   @Input() formGroup: UntypedFormGroup;
   @Input() config;
   public selectedTime = new UntypedFormControl('');
+  private disabledSubscription: Subscription;
   constructor(private atp: AmazingTimePickerService) { }
 
   ngOnInit() {
@@ -24,7 +27,19 @@ export class TimePickerComponent implements OnInit {
     });
   }
 
+  ngOnChanges() {
+    this.disabledSubscription?.unsubscribe();
+    this.disabledSubscription = followDisabledState(this.formGroup.get([this.config.name]), this.selectedTime);
+  }
+
+  ngOnDestroy() {
+    this.disabledSubscription?.unsubscribe();
+  }
+
   openTimePicker(time) {
+    if (this.selectedTime.disabled) {
+      return;
+    }
     this.setTimes(time);
   }
 

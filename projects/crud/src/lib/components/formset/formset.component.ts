@@ -16,6 +16,7 @@ export class FormsetComponent implements OnChanges {
   @Input() formGroup: UntypedFormGroup;
   @Input() config: FieldConfig;
   @Input() mode;
+  @Input() readOnly = false;
   control: FormSetControlConfig;
   subControl: FormSetControlConfig;
   formArray: UntypedFormArray = new UntypedFormArray([]);
