@@ -6,5 +6,6 @@ const SAVED_MESSAGES = {
 };
 
 export function getSavedMessage(translate: TranslateService, label: string, saved: 'created' | 'updated'): string {
-    return translate.instant(SAVED_MESSAGES[saved], { label: translate.instant(label) });
+    const translatedLabel = translate.instant(label);
+    return translate.instant(SAVED_MESSAGES[saved], { label: translatedLabel }).replace('{{label}}', translatedLabel);
 }

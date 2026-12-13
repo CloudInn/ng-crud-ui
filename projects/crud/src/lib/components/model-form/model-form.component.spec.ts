@@ -170,6 +170,14 @@ describe('ModelFormComponent displayError', () => {
     expect(form.formGroup.get('description').errors).toBeNull();
   });
 
+  it('lists detail and error above the form together with field errors', () => {
+    form.displayError({ detail: 'Locked.', error: 'Closed.', description: ['Enter a description.'] });
+
+    expect(form.formErrors).toEqual(['Locked.', 'Closed.']);
+    expect(form.formGroup.get('description').errors).toEqual({ server: 'Enter a description.' });
+    expect(form.openSnackBar).not.toHaveBeenCalled();
+  });
+
   it('still snackbars a body it cannot place', () => {
     form.displayError({ detail: 'x' });
 
@@ -280,6 +288,16 @@ describe('ModelFormComponent formset rows on submit', () => {
 
     expect(api.put).toHaveBeenCalledWith('/api/x/46/', jasmine.objectContaining(
       { lines: [{ id: 5, account: 2, on: '2026-01-31', quantity: '1' }] }));
+  });
+
+  it('converts a multi-select foreign key in a row, not a top-level control of the same name', () => {
+    const row = new UntypedFormGroup({ tags: new UntypedFormControl([{ id: 7 }, { id: 8 }]) });
+    form.formGroup = new UntypedFormGroup({ tags: new UntypedFormControl([{ id: 1 }]) });
+
+    form.checkForirgnKey({ name: 'tags', type: 'foreignKey_multiple', keyOnSearch: 'tags', resolveValueFrom: 'id' }, row);
+
+    expect(row.get('tags').value).toEqual([7, 8]);
+    expect(form.formGroup.get('tags').value).toEqual([{ id: 1 }]);
   });
 
   it('sends the rows as they are without convertFormsetRows', () => {

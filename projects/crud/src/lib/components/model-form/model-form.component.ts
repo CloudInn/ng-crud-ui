@@ -611,7 +611,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             this.updateForiegnKeyField(ctrl, group);
         }
         if (ctrl.type === 'foreignKey_multiple') {
-            this.updateForiegnKeyMultipleField(ctrl);
+            this.updateForiegnKeyMultipleField(ctrl, group);
         }
     }
     elementDeleted(event) {
@@ -651,6 +651,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             return;
         }
         if (inForm && this.placeErrors(this.formGroup, error, this.listFieldConfigs(this.controlsConfig))) {
+            this.formErrors.push(...['detail', 'error'].filter(key => error[key]).map(key => `${error[key]}`));
             return;
         }
         if (error?.non_field_errors) {
@@ -767,15 +768,15 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         }
     }
 
-    updateForiegnKeyMultipleField(element): void {
-        if (this.formGroup.get([element.keyOnSearch]) !== null &&
-            this.formGroup.get([element.keyOnSearch]).value !== null &&
-            typeof (this.formGroup.get([element.keyOnSearch]).value[0]) !== 'string'
-            && typeof (this.formGroup.get([element.keyOnSearch]).value[0]) !== 'number') {
-            this.formGroup.get([element.keyOnSearch]).patchValue(
-                this.formGroup.get([element.keyOnSearch]).value.map(val => val[element.resolveValueFrom])
+    updateForiegnKeyMultipleField(element, group: UntypedFormGroup = this.formGroup): void {
+        if (group.get([element.keyOnSearch]) !== null &&
+            group.get([element.keyOnSearch]).value !== null &&
+            typeof (group.get([element.keyOnSearch]).value[0]) !== 'string'
+            && typeof (group.get([element.keyOnSearch]).value[0]) !== 'number') {
+            group.get([element.keyOnSearch]).patchValue(
+                group.get([element.keyOnSearch]).value.map(val => val[element.resolveValueFrom])
             );
-            this.formGroup.updateValueAndValidity();
+            group.updateValueAndValidity();
         }
     }
     performAction(type) {
