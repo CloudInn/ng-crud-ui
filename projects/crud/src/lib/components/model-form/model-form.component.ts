@@ -292,14 +292,24 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         }
         this.saving = true;
         this.formErrors = [];
-        link.run(this.record).subscribe(res => {
-            this.editForm(this.id, 'run', () => this.saving = false);
-            if (res?.message) {
-                this.openSnackBar(res.message, 'success');
-            }
-        }, err => {
-            this.saving = false;
-            this.displayError(err.error);
+        let ran = false;
+        link.run(this.record).subscribe({
+            next: res => {
+                ran = true;
+                this.editForm(this.id, 'run', () => this.saving = false);
+                if (res?.message) {
+                    this.openSnackBar(res.message, 'success');
+                }
+            },
+            error: err => {
+                this.saving = false;
+                this.displayError(err.error);
+            },
+            complete: () => {
+                if (!ran) {
+                    this.saving = false;
+                }
+            },
         });
     }
 
@@ -500,7 +510,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
         this.clearServerErrors(this.formGroup);
         this.formErrors = [];
         this.viewConfig.metadata.default_filters = [];
-        if (this.formGroup.valid) {
+        if (this.isValidIgnoringBlankRows()) {
             this.disabled = true;
             this.changeFieldsBeforeSending();
             this.removeEmptyFormsets();
@@ -539,6 +549,15 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             this.saving = false;
             this.getFormErrors();
         }
+    }
+
+    private isValidIgnoringBlankRows(): boolean {
+        if (this.formGroup.disabled || this.formGroup.errors) {
+            return false;
+        }
+        return Object.values(this.formGroup.controls).every(control => control.disabled || (control instanceof UntypedFormArray
+            ? control.controls.every(row => row.valid || this.isEmptyObject(row.value))
+            : control.valid));
     }
 
     private _submitSearchFormWithFilters(): void {

@@ -1,6 +1,10 @@
-import { EventEmitter } from '@angular/core';
+import { EventEmitter, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { TranslateModule } from '@ngx-translate/core';
+
+import { AttachmentsService } from '../../services/attachments.service';
+import { FileUploadComponent } from '../file-upload/file-upload.component';
 
 import { AttachmentsComponent } from './attachments.component';
 
@@ -37,5 +41,27 @@ describe('AttachmentsComponent read-only', () => {
     attachments.deleteFile({ id: 3, file: 'https://example.test/a.pdf' }, 0);
 
     expect(attachments.deleteAttachment.next).not.toHaveBeenCalled();
+  });
+});
+
+describe('AttachmentsComponent upload', () => {
+  it('lists an uploaded file and clears the file input', async () => {
+    await TestBed.configureTestingModule({
+      declarations: [AttachmentsComponent, FileUploadComponent],
+      imports: [ReactiveFormsModule, TranslateModule.forRoot()],
+      providers: [{ provide: AttachmentsService, useValue: {} }],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AttachmentsComponent);
+    const files = new UntypedFormControl(null);
+    fixture.componentInstance.formGroup = new UntypedFormGroup({ files });
+    fixture.componentInstance.config = { name: 'files' };
+    fixture.componentInstance.ngOnChanges();
+    fixture.detectChanges();
+
+    files.setValue([new File(['x'], 'invoice.pdf')]);
+
+    expect(fixture.componentInstance.attachments.map(file => file.name)).toEqual(['invoice']);
+    expect((fixture.nativeElement.querySelector('#file') as HTMLInputElement).value).toBe('');
   });
 });

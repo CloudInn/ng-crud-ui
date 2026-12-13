@@ -70,16 +70,26 @@ describe('ListingComponent', () => {
     return fixture.nativeElement.querySelector('.bulk_btn');
   }
 
-  it('always shows Bulk Actions, disabled until a row is ticked', () => {
+  function findPostItem(): HTMLButtonElement {
+    findBulkButton().click();
+    fixture.detectChanges();
+    return document.querySelector('.mat-mdc-menu-panel [data-cy="bulk-post"]');
+  }
+
+  it('always shows Bulk Actions, with its actions disabled until a row is ticked', () => {
     createListing({ bulkActionsAlwaysShown: true, bulkActions: [{ name: 'Post', minLength: 1 }] });
 
-    expect(findBulkButton().disabled).toBeTrue();
+    expect(findBulkButton().disabled).toBeFalse();
+    expect(findPostItem().disabled).toBeTrue();
+  });
 
+  it('enables an action once enough rows are ticked', () => {
+    createListing({ bulkActionsAlwaysShown: true, bulkActions: [{ name: 'Post', minLength: 1 }] });
     component.selection.select(component.dataSource.data[0]);
     fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
     fixture.detectChanges();
 
-    expect(findBulkButton().disabled).toBeFalse();
+    expect(findPostItem().disabled).toBeFalse();
   });
 
   it('hides Bulk Actions until a row is ticked without the flag', () => {

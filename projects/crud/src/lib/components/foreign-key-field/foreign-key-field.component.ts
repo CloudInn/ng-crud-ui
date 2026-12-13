@@ -76,7 +76,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
       this.outerStatusSubscription?.unsubscribe();
       this.outerStatusSubscription = followDisabledState(ctrl, this._underlyingCtrl);
       if (this.config.syncControlState) {
-        this.outerStatusSubscription.add(ctrl.statusChanges.subscribe(() => this.syncErrors(ctrl)));
+        this.outerStatusSubscription.add(ctrl.events.subscribe(() => this.syncErrors(ctrl)));
         this.syncErrors(ctrl);
       } else {
         this._underlyingCtrl.setErrors(ctrl.errors);

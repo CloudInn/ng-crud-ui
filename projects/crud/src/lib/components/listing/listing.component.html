@@ -56,7 +56,6 @@
 
     <div class="bulk_container">
         <button mat-raised-button class="bulk_btn" [matMenuTriggerFor]="menu" data-cy="bulk-actions-button"
-            [disabled]="!selection.hasValue()"
             *ngIf="(viewConfig.metadata.bulkActionsAlwaysShown || selection.selected.length>0) &&
             viewConfig.metadata.bulkActions?.length>0">{{ 'Bulk Actions' | translate }}
             <mat-icon>arrow_drop_down</mat-icon>
@@ -64,7 +63,8 @@
         <mat-menu #menu="matMenu">
             <ng-container *ngFor="let action of viewConfig.metadata.bulkActions">
                 <button mat-menu-item (click)="onAction(action)" attr.data-cy="bulk-{{action.name | getSelector}}"
-                    *ngIf="selection.selected.length>=action.minLength">{{action.name | translate}}</button>
+                    [disabled]="selection.selected.length<action.minLength"
+                    *ngIf="viewConfig.metadata.bulkActionsAlwaysShown || selection.selected.length>=action.minLength">{{action.name | translate}}</button>
             </ng-container>
         </mat-menu>
     </div>

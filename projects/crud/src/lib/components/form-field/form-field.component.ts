@@ -53,6 +53,9 @@ export class FormFieldComponent implements OnChanges, OnInit {
             this.formGroup.get(this.config.touching.field).setValue(this.config.touching.change_value);
           }
         }
+        if (this.config.updates) {
+          this.formGroup.get(this.config.updates.field)?.setValue(this.config.updates.value(res));
+        }
         this.checkValidity();
       });
     }

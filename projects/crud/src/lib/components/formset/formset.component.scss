@@ -34,6 +34,18 @@
     padding: 10px;
 }
 
+.formset_container ::ng-deep .mat-mdc-form-field {
+    .mat-mdc-form-field-subscript-wrapper.mat-mdc-form-field-subscript-wrapper,
+    .mat-mdc-form-field-hint-wrapper,
+    .mat-mdc-form-field-error-wrapper {
+        position: static;
+    }
+
+    .mat-mdc-form-field-bottom-align::before {
+        content: none;
+    }
+}
+
 .crud-form-field-container {
     width: 24%;
     display:inline-block;

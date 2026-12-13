@@ -35,6 +35,15 @@ describe('ForeignKeyFieldComponent syncControlState', () => {
     expect(field._underlyingCtrl.touched).toBeTrue();
   });
 
+  it('shows a required error once Save marks the empty outer control touched', () => {
+    outer.setErrors({ required: true });
+
+    outer.markAsTouched();
+
+    expect(field._underlyingCtrl.hasError('required')).toBeTrue();
+    expect(field._underlyingCtrl.touched).toBeTrue();
+  });
+
   it('clears the error when the outer control becomes valid', () => {
     outer.setErrors({ server: 'Choose an account.' });
     outer.setValue(5);

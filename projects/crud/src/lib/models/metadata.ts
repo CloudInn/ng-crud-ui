@@ -76,6 +76,7 @@ export class FieldConfig {
     displayFrom?: string[]; // value displayed if field value is an object
     listFrom?: string; // if filed is an array of objects
     touching?: TouchingFields;
+    updates?: { field: string; value: (value: any) => any };
     cssWidth?: string;
     cssMaxWidth? : string;
     maxlength?: string;

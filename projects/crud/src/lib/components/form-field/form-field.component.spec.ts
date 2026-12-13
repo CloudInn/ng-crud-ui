@@ -55,4 +55,25 @@ describe('FormFieldComponent hint', () => {
 
     expect(hintText()).toBe('Adds to abc');
   });
+
+  it('fills another field from this field\'s value as it changes', () => {
+    render({ type: 'text', updates: { field: 'gl_period', value: (value: string) => value.toUpperCase() } }, '');
+    fixture.componentInstance.formGroup.addControl('gl_period', new UntypedFormControl(''));
+    fixture.componentInstance.ngOnChanges({});
+
+    fixture.componentInstance.formGroup.controls['posting_date'].setValue('dec');
+
+    expect(fixture.componentInstance.formGroup.controls['gl_period'].value).toBe('DEC');
+  });
+
+  it('shows a text field required error on the error line under the field', () => {
+    render({ type: 'text' }, '');
+    fixture.componentInstance.formGroup.controls['posting_date'].setErrors({ required: true });
+    fixture.componentInstance.formGroup.controls['posting_date'].markAsTouched();
+    fixture.componentInstance.mode = 'edit';
+    fixture.detectChanges();
+
+    const error = fixture.nativeElement.querySelector('#posting_date-required-error');
+    expect(error.closest('.mat-mdc-form-field-subscript-wrapper')).not.toBeNull();
+  });
 });

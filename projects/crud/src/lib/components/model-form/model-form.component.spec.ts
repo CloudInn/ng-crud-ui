@@ -1,6 +1,6 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormControl, UntypedFormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { DefaultUrlSerializer, Router } from '@angular/router';
@@ -319,6 +319,32 @@ describe('ModelFormComponent formset rows on submit', () => {
 
     expect(api.put.calls.mostRecent().args[1].lines[0].account).toEqual({ id: 2, name: 'S220' });
   });
+  it('saves without a fully blank row even when its fields are required', () => {
+    (form.formGroup.get('lines') as UntypedFormArray).push(new UntypedFormGroup({
+      id: new UntypedFormControl(null),
+      account: new UntypedFormControl(null),
+      on: new UntypedFormControl(null),
+      quantity: new UntypedFormControl('', Validators.required),
+    }));
+
+    form._onSubmit('save');
+
+    expect(api.put.calls.mostRecent().args[1].lines.length).toBe(1);
+  });
+
+  it('does not save a partly filled row that is missing a required field', () => {
+    (form.formGroup.get('lines') as UntypedFormArray).push(new UntypedFormGroup({
+      id: new UntypedFormControl(null),
+      account: new UntypedFormControl(3),
+      on: new UntypedFormControl(null),
+      quantity: new UntypedFormControl('', Validators.required),
+    }));
+    spyOn(form, 'getFormErrors');
+
+    form._onSubmit('save');
+
+    expect(api.put).not.toHaveBeenCalled();
+  });
 });
 
 describe('ModelFormComponent record actions and read-only', () => {
@@ -443,7 +469,18 @@ describe('ModelFormComponent record actions and read-only', () => {
     expect(form.saving).toBeFalse();
   });
 
-  it('shows a run action error with displayError', () => {
+  it('unlocks the form when a run action ends without a result, such as a cancelled confirm', () => {
+    fixture.detectChanges();
+    const form = fixture.componentInstance;
+    run.and.returnValue(EMPTY);
+
+    form.onAction(form.viewConfig.metadata.formActions[0]);
+
+    expect(form.saving).toBeFalse();
+    expect(api.fetch).toHaveBeenCalledTimes(1);
+  });
+
+    it('shows a run action error with displayError', () => {
     fixture.detectChanges();
     run.and.returnValue(throwError({ error: { non_field_errors: ['Cannot post.'] } }));
 

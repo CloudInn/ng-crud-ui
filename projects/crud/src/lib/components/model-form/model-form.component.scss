@@ -98,6 +98,11 @@
             padding: 0 10px;
             box-sizing: border-box;
             -webkit-box-sizing: border-box;
+
+            .mat-mdc-form-field-error-wrapper,
+            .mat-mdc-form-field-hint-wrapper {
+                padding: 0 10px;
+            }
         }
 
         .checkbox-container {

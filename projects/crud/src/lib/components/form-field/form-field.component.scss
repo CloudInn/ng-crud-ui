@@ -17,3 +17,12 @@
 {
     padding:.4375em 0;
 }
+
+.crud-readonly {
+    pointer-events: none;
+    --mat-form-field-filled-input-text-color: rgba(0, 0, 0, 0.38);
+
+    ::ng-deep .mdc-line-ripple::before {
+        border-bottom-style: dotted;
+    }
+}
