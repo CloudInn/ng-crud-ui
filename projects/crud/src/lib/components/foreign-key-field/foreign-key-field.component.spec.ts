@@ -103,6 +103,30 @@ describe('ForeignKeyFieldComponent syncControlState', () => {
     expect(field.hasValue).toBeFalse();
   });
 
+  it('shows an account set on the outer control from outside the field', () => {
+    field.selectOption({ id: 5, name: 'Nov' });
+
+    outer.setValue({ id: 6, name: 'Dec' });
+
+    expect(field._underlyingCtrl.value).toEqual({ id: 6, name: 'Dec' });
+    expect(field.hasValue).toBeTrue();
+
+    outer.setValue(null);
+
+    expect(field._underlyingCtrl.value).toBeNull();
+    expect(field.hasValue).toBeFalse();
+  });
+
+  it('keeps the picked account shown when the field stores its id', () => {
+    field.config.resolveValueFrom = 'id';
+    field._underlyingCtrl.setValue({ id: 5, name: 'Nov' }, { emitEvent: false });
+
+    field.selectOption({ id: 5, name: 'Nov' });
+
+    expect(outer.value).toBe(5);
+    expect(field._underlyingCtrl.value).toEqual({ id: 5, name: 'Nov' });
+  });
+
   it('follows the disabled state but not the errors without the flag', () => {
     const plainOuter = new UntypedFormControl(null);
     const plain = new ForeignKeyFieldComponent({ fetch: () => EMPTY } as any, null);

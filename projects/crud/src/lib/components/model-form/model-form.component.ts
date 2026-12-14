@@ -600,7 +600,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
                 if (typeof date !== 'string') {
                     date = moment(date).format('YYYY-MM-DD');
                 }
-                group.get([ctrl.name]).patchValue(date);
+                group.get([ctrl.name]).patchValue(date, { emitEvent: false });
                 group.updateValueAndValidity();
             }
         }
@@ -790,7 +790,7 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             group.get(element.name).value !== null &&
             typeof (group.get(element.name).value) !== 'string'
             && typeof (group.get(element.name).value) !== 'number') {
-            group.get(element.name).patchValue(group.get(element.name).value[element.resolveValueFrom]);
+            group.get(element.name).patchValue(group.get(element.name).value[element.resolveValueFrom], { emitEvent: false });
             group.updateValueAndValidity();
         }
     }
@@ -801,7 +801,8 @@ export class ModelFormComponent implements OnInit, OnDestroy {
             typeof (group.get([element.keyOnSearch]).value[0]) !== 'string'
             && typeof (group.get([element.keyOnSearch]).value[0]) !== 'number') {
             group.get([element.keyOnSearch]).patchValue(
-                group.get([element.keyOnSearch]).value.map(val => val[element.resolveValueFrom])
+                group.get([element.keyOnSearch]).value.map(val => val[element.resolveValueFrom]),
+                { emitEvent: false }
             );
             group.updateValueAndValidity();
         }

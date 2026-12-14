@@ -302,6 +302,18 @@ describe('ModelFormComponent formset rows on submit', () => {
       { lines: [{ id: 5, account: 2, on: '2026-01-31', quantity: '1' }] }));
   });
 
+  it('converts dates and foreign keys for sending without firing their value changes', () => {
+    const row = (form.formGroup.get('lines') as UntypedFormArray).at(0);
+    const changed: string[] = [];
+    row.get('on').valueChanges.subscribe(() => changed.push('on'));
+    row.get('account').valueChanges.subscribe(() => changed.push('account'));
+
+    form._onSubmit('save');
+
+    expect(changed).toEqual([]);
+    expect(api.put.calls.mostRecent().args[1].lines[0]).toEqual(jasmine.objectContaining({ account: 2, on: '2026-01-31' }));
+  });
+
   it('converts a multi-select foreign key in a row, not a top-level control of the same name', () => {
     const row = new UntypedFormGroup({ tags: new UntypedFormControl([{ id: 7 }, { id: 8 }]) });
     form.formGroup = new UntypedFormGroup({ tags: new UntypedFormControl([{ id: 1 }]) });

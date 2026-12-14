@@ -31,6 +31,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
   _underlyingCtrl = new UntypedFormControl(null);
   hasValue = false;
   private outerStatusSubscription: Subscription;
+  private settingOwnValue = false;
 
   constructor(private api: ApiService, private dialog: MatDialog) {
     this.displayFn = this.displayFn.bind(this);
@@ -81,6 +82,7 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
       } else {
         this._underlyingCtrl.setErrors(ctrl.errors);
       }
+      this.outerStatusSubscription.add(ctrl.valueChanges.subscribe(value => this.showOuterValue(value)));
       this._underlyingCtrl.valueChanges.subscribe(value => {
         if ((typeof value) === 'string') {
           if (this.hasValue) {
@@ -139,6 +141,14 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
     if (ctrl.touched || ctrl.hasError('server')) {
       this._underlyingCtrl.markAsTouched();
     }
+  }
+
+  private showOuterValue(value: any) {
+    if (this.settingOwnValue || (value !== null && typeof value !== 'object')) {
+      return;
+    }
+    this._underlyingCtrl.setValue(value, { emitEvent: false });
+    this.hasValue = value !== null;
   }
 
   selectOption(value) {
@@ -221,7 +231,9 @@ export class ForeignKeyFieldComponent implements OnChanges, OnInit, OnDestroy {
 
   _setControlValue(value: any) {
     const ctrl = this.formGroup.get([this.config.name]);
+    this.settingOwnValue = true;
     ctrl.setValue(value);
+    this.settingOwnValue = false;
   }
 
   openListingDialog(event: Event) {
