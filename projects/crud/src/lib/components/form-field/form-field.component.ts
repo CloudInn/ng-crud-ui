@@ -32,8 +32,14 @@ export class FormFieldComponent implements OnChanges, OnInit {
   ) {
   }
 
-  dateHint(value: any): string {
-    return this.dateHintFn && value ? this.dateHintFn(value) : '';
+  getFieldHint(value: any): string {
+    if (this.config.hint) {
+      return this.config.hint(value);
+    }
+    if (!value) {
+      return '';
+    }
+    return this.config.type === 'date' && this.dateHintFn ? this.dateHintFn(value) : '';
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -46,6 +52,9 @@ export class FormFieldComponent implements OnChanges, OnInit {
           if (res == this.config.touching.field_value) {
             this.formGroup.get(this.config.touching.field).setValue(this.config.touching.change_value);
           }
+        }
+        if (this.config.updates) {
+          this.formGroup.get(this.config.updates.field)?.setValue(this.config.updates.value(res));
         }
         this.checkValidity();
       });

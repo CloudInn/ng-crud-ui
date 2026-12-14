@@ -1,11 +1,11 @@
-<mat-select-autocomplete [placeholder]="config.label | translate" [fieldFormControl]="_underlyingCtrl"
+<mat-select-autocomplete [placeholder]="config.label | translate" [fieldFormControl]="_underlyingCtrl" [disabled]="!!currentControl?.disabled"
   [ElementWidth]="config?.isSearchable ? '85%' : '100%'" [options$]="options$.asObservable()"
   [display]="config.dropDownDisplay? config.dropDownDisplay : config.listFrom" [value]="config.resolveValueFrom" [multiple]='true' [labelCount]="10"
   [selectedOptions]="selectedOptions" (selectionChange)="selected($event)" (onSearch)="fetch($event)"
   [fieldsSelectors]="{searchField: config.name+'-search-field', selectField: 'select-'+ config.name, clearFieldIcon: 'icon-clear-' + config.name + '-field', clearSelection: config.name + '-clear-selection'}">
 </mat-select-autocomplete>
 
-<mat-icon class="foriegnkey-lookup-icon" id="lookup-{{config.name}}" *ngIf="config?.isSearchable"
+<mat-icon class="foriegnkey-lookup-icon" id="lookup-{{config.name}}" *ngIf="config?.isSearchable && !currentControl?.disabled"
   (click)="openListingDialog($event)">search
 </mat-icon>
 

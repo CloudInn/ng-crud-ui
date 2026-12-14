@@ -5,12 +5,14 @@
         cursor: pointer;
         position: absolute;
         bottom: 10px;
-        right: 0px;" *ngIf="config?.isSearchable" (click)="openListingDialog($event)">search</mat-icon>
+        right: 0px;" *ngIf="config?.isSearchable && !_underlyingCtrl.disabled" (click)="openListingDialog($event)">search</mat-icon>
         <input type="text" matInput id="{{config?.name}}-field" [required]="formGroup.controls[config.name].hasError('required')" [formControl]="_underlyingCtrl"
         attr.data-cy="{{config.label | getSelector}}-autocomplete"
         [matAutocomplete]="auto">
         <mat-error *ngIf="formGroup.controls[config.name].hasError('required') && (formGroup.controls[config.name].dirty || formGroup.controls[config.name].touched)">
             {{ 'this field is required' | translate }}</mat-error>
+        <mat-error *ngIf="formGroup.controls[config.name].hasError('server')">
+            {{ formGroup.controls[config.name].getError('server') }}</mat-error>
         <mat-error *ngIf="formGroup.controls[config.name].hasError('noOptionSelected')">
             {{ 'Please select a valid option from the list' | translate }}
         </mat-error>

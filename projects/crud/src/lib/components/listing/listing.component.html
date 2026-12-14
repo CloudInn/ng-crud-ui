@@ -3,7 +3,7 @@
         {{"You don't have permissions to access this page!" | translate}}
     </div>
     <div [ngStyle]="{'display': (initialLoading || !userHasPermission)?'none':'flex'}" class="row add-new-row" *ngIf="!viewConfig.dialog_mode">
-        <ng-container #normal>
+        <ng-container #normal *ngIf="viewConfig.metadata.canAdd !== false">
             <button class="crud-new-btn" mat-button routerLink="add" id="create-btn">
                 <mat-icon>add</mat-icon> {{ 'Add New' | translate }}
             </button>
@@ -55,14 +55,16 @@
     </div>
 
     <div class="bulk_container">
-        <button mat-raised-button class="bulk_btn" [matMenuTriggerFor]="menu" *ngIf="selection.selected.length>0 &&
+        <button mat-raised-button class="bulk_btn" [matMenuTriggerFor]="menu" data-cy="bulk-actions-button"
+            *ngIf="(viewConfig.metadata.bulkActionsAlwaysShown || selection.selected.length>0) &&
             viewConfig.metadata.bulkActions?.length>0">{{ 'Bulk Actions' | translate }}
             <mat-icon>arrow_drop_down</mat-icon>
         </button>
         <mat-menu #menu="matMenu">
             <ng-container *ngFor="let action of viewConfig.metadata.bulkActions">
-                <button mat-menu-item (click)="onAction(action)"
-                    *ngIf="selection.selected.length>=action.minLength">{{action.name | translate}}</button>
+                <button mat-menu-item (click)="onAction(action)" attr.data-cy="bulk-{{action.name | getSelector}}"
+                    [disabled]="selection.selected.length<action.minLength"
+                    *ngIf="viewConfig.metadata.bulkActionsAlwaysShown || selection.selected.length>=action.minLength">{{action.name | translate}}</button>
             </ng-container>
         </mat-menu>
     </div>
@@ -115,7 +117,7 @@
                     </ng-container>
 
                     <ng-template #normalCell>
-                        <ng-container *ngIf="column.cell(row)!=='boolean'">
+                        <ng-container *ngIf="column.cell(row)!=='boolean' && column.cell(row)!=='boolean-false'">
                             <ng-container *ngIf="(isString(column.cell(row)) && column?.isTranslated); else otherTypes">
                                 {{ column.cell(row)| translate }}
                             </ng-container>
@@ -125,6 +127,9 @@
                         </ng-container>
                         <ng-container *ngIf="column.cell(row)==='boolean'">
                             <mat-icon class="checkmark_icon">checkmark</mat-icon>
+                        </ng-container>
+                        <ng-container *ngIf="column.cell(row)==='boolean-false'">
+                            <mat-icon class="crossmark_icon">close</mat-icon>
                         </ng-container>
                     </ng-template>
                 </mat-cell>

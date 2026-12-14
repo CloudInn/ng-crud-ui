@@ -1,4 +1,5 @@
 import { Type } from '@angular/core';
+import { Observable } from 'rxjs';
 import { ListingComponent } from '../components/listing/listing.component';
 import { ModelFormComponent } from '../components/model-form/model-form.component';
 import { Metadata, FieldConfig } from './metadata';
@@ -33,6 +34,9 @@ export interface ListViewer extends ViewConfig {
     };
 }
 export interface FormActions {
+    isShown?: boolean | ((record: any) => boolean);
+    action?: string;
+    run?: (record: any) => Observable<{ message?: string }>;
     [key: string]: any;
 }
 export interface FormViewer extends ViewConfig {

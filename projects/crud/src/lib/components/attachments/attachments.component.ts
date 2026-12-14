@@ -19,7 +19,7 @@ export class AttachmentsComponent implements OnChanges {
   uploadedAttachments = new Array();
   attachments_delete = new Array();
   allowedTypes = ['PDF', 'Doc', 'Docx', 'Xls', 'Xlsx', 'JPEG', 'GIF', 'PNG', 'BMP', 'JPG'];
-  @ViewChild('fileInput', { static: true }) fileInput: FileUploadComponent;
+  @ViewChild('fileInput') fileInput: FileUploadComponent;
   attachments_service_conatiner = new Array();
   get formControls() { return this.formGroup.controls as any; }
 
@@ -93,6 +93,9 @@ export class AttachmentsComponent implements OnChanges {
   }
 
   deleteFile(file, index) {
+    if (this.formGroup.get(this.config.name).disabled) {
+      return;
+    }
     if (this.isUploaded(file)) { // uploaded file
       this.deleteAttachment.next({ fileId: file.id, config: this.config });
     } else {

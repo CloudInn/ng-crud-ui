@@ -16,6 +16,7 @@ export class FormsetComponent implements OnChanges {
   @Input() formGroup: UntypedFormGroup;
   @Input() config: FieldConfig;
   @Input() mode;
+  @Input() readOnly = false;
   control: FormSetControlConfig;
   subControl: FormSetControlConfig;
   formArray: UntypedFormArray = new UntypedFormArray([]);
@@ -54,11 +55,13 @@ export class FormsetComponent implements OnChanges {
       formGroup.controls[hidden_field.name]?.patchValue(null);
     }
     this.formArray.push(formGroup);
+    this.formArray.markAsDirty();
 
   }
 
   delete(index) {
     this.formArray.removeAt(index);
+    this.formArray.markAsDirty();
   }
 
   trackByFn(index) {

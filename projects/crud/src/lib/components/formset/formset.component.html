@@ -1,7 +1,7 @@
 <div *ngIf="control">
-    <div class="row">
+    <div class="row" *ngIf="!readOnly">
         <span class="spacer"></span>
-        <button mat-raised-button (click)="addForm()" class="add_btn">
+        <button mat-raised-button (click)="addForm()" class="add_btn" data-cy="add-line-button">
             <mat-icon>add</mat-icon> {{ 'Add' | translate }}
         </button>
     </div>
@@ -17,8 +17,8 @@
                                 </ng-crud-form-field>
                             </div>
                         </ng-container>
-                        <div class="delete_btn bottom">
-                            <button mat-icon-button style="color:red;" (click)="delete(i)">
+                        <div class="delete_btn bottom" *ngIf="!readOnly">
+                            <button mat-icon-button style="color:red;" (click)="delete(i)" attr.data-cy="delete-line-button-{{i}}">
                                 <mat-icon>delete_outline</mat-icon>
                             </button>
                         </div>
@@ -39,8 +39,8 @@
                                 </ng-crud-form-field>
                             </div>
                         </ng-container>
-                        <div class="delete_btn top">
-                            <button mat-icon-button style="color:red;" (click)="delete(i)">
+                        <div class="delete_btn top" *ngIf="!readOnly">
+                            <button mat-icon-button style="color:red;" (click)="delete(i)" attr.data-cy="delete-line-button-{{i}}">
                                 <mat-icon>delete_outline</mat-icon>
                             </button>
                         </div>
