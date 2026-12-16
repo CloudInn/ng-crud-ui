@@ -9,6 +9,7 @@ import { MatTableDataSource } from '@angular/material/table';
 
 import { ApiService } from '../../services/api.service';
 import { IFrameMode, ListViewer } from '../../models/views';
+import { SelectControlConfig } from '../../models/metadata';
 import { HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -129,6 +130,9 @@ export class ListingComponent implements OnInit, AfterViewInit {
                     if (element[field] === null || element[field] === undefined) {
                         element[field] = '';
                     }
+                    if (f.showChoiceDescription) {
+                        return (f.control as SelectControlConfig).choices.find(choice => choice.id === String(element[field]))?.description ?? '';
+                    }
                     if (f.isClickable) {
                         col['clickable'] = true;
                     }
@@ -185,7 +189,7 @@ export class ListingComponent implements OnInit, AfterViewInit {
         }
         if (this.mode !== 'pick' && this.viewConfig.metadata.formActions?.length) {
             this.columns.push({ 'columnDef': 'actions', 'header': '' });
-            this.columns.push({ 'columnDef': 'checked', 'header': '' });
+            this.columns.unshift({ 'columnDef': 'checked', 'header': '' });
         }
     }
 

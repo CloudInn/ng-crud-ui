@@ -84,6 +84,7 @@ export class FieldConfig {
     postSubmitHookActions?: PostSubmitAction[];
     translate?: boolean;
     showCrossWhenFalse?: boolean;
+    showChoiceDescription?: boolean;
     syncControlState?: boolean;
     errorMessages?: ErrorMessage[];
     cellStyle?: {};
