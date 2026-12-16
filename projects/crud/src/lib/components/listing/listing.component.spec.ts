@@ -60,6 +60,24 @@ describe('ListingComponent', () => {
     expect(findCell({ fields: [status], listingFields: ['is_active'] }, { is_active: false })).toBe('boolean-false');
   });
 
+  it('puts the row selection column first', () => {
+    const status = { name: 'is_active', label: 'Status', type: 'select' };
+
+    createListing({ fields: [status], listingFields: ['is_active'], formActions: [{ name: 'select', isShown: false }] });
+
+    expect(component.columns.map(column => column.columnDef)[0]).toBe('checked');
+  });
+
+  it('shows the choice description for true and false with showChoiceDescription', () => {
+    const choices = [{ id: 'true', description: 'Active' }, { id: 'false', description: 'Inactive' }];
+    const status = { name: 'is_active', label: 'Status', type: 'select', showChoiceDescription: true, control: { choices } };
+
+    createListing({ fields: [status], listingFields: ['is_active'] });
+    const cell = (component.columns.find(column => column.header === 'Status') as any).cell;
+
+    expect([cell({ is_active: true }), cell({ is_active: false })]).toEqual(['Active', 'Inactive']);
+  });
+
   it('leaves false empty without the flag', () => {
     const status = { name: 'is_active', label: 'Status', type: 'select' };
 
